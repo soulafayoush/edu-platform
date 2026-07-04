@@ -1,0 +1,73 @@
+// ─────────────────────────────────────────────────────────────
+// Smart Educational Automation Platform — Prisma Schema
+// Database : PostgreSQL (recommended for Vercel + Prisma)
+// ─────────────────────────────────────────────────────────────
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── ENUMS ───────────────────────────────────────────────────
+
+enum Role {
+  ADMIN
+  TEACHER
+}
+
+enum PostStatus {
+  PENDING
+  APPROVED
+  SCHEDULED
+  PUBLISHED
+}
+
+// ─── USER MODEL ──────────────────────────────────────────────
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String   /// hashed with bcrypt
+  role      Role     @default(TEACHER)
+  avatarUrl String?  @map("avatar_url")
+  bio       String?
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  // ── Relations ──
+  posts Post[]
+
+  @@map("users")
+}
+
+// ─── POST MODEL ──────────────────────────────────────────────
+
+model Post {
+  id                 String     @id @default(cuid())
+  lessonTopic        String     @map("lesson_topic") /// e.g. "Photosynthesis"
+  generatedText      String?    @map("generated_text") /// AI-generated lesson content
+  generatedImageUrl  String?    @map("generated_image_url") /// AI-generated visual
+  generatedVideoUrl  String?    @map("generated_video_url") /// AI-generated video
+  status             PostStatus @default(PENDING)
+  scheduledTime      DateTime?  @map("scheduled_time") /// when to auto-publish
+  createdAt          DateTime   @default(now()) @map("created_at")
+  updatedAt          DateTime   @updatedAt @map("updated_at")
+
+  // ── Relations ──
+  authorId String @map("author_id")
+  author   User   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  // ── Indexes ──
+  @@index([authorId])
+  @@index([status])
+  @@index([scheduledTime])
+  @@index([createdAt])
+
+  @@map("posts")
+}
